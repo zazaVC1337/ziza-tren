@@ -1,0 +1,1504 @@
+/* Workout Tracker 5/3/1 — дизайн в духе Apple Fitness / Apple Health (iOS HIG, тёмная тема). */
+
+:root {
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Палитра iOS Dark. */
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-raised: #3a3a3c;
+  --text: #ffffff;
+  --muted: #8e8e93;
+  --separator: rgba(255, 255, 255, 0.12);
+  --accent: #a4ff00;
+  --accent-strong: #b8ff3d;
+  --accent-contrast: #000000;
+  --tint: #0a84ff;
+  --tint-pressed: #409cff;
+  --danger: #ff453a;
+  --success: #30d158;
+  --focus: #0a84ff;
+  --backdrop: rgba(0, 0, 0, 0.6);
+  --glass: rgba(28, 28, 30, 0.85);
+
+  /* Совместимость со старыми именами переменных. */
+  --border: var(--separator);
+  --control-bg: var(--surface-2);
+  --control-border: transparent;
+  --tag-bg: var(--surface-2);
+  --tag-text: var(--muted);
+  --shadow-card: none;
+
+  /* Геометрия. */
+  --content-max: 480px;
+  --page-inline: 16px;
+  --radius-card: 20px;
+  --radius-group: 16px;
+  --radius-control: 14px;
+  --radius-input: 12px;
+  --tap-min: 44px;
+  --button-height: 50px;
+  --tab-bar-height: 64px;
+  --card-gap: 16px;
+
+  /* Движение. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-card: 320ms;
+  --duration-swipe: 220ms;
+  --duration-press: 120ms;
+  --duration-pulse: 2.4s;
+  --stagger-step: 50ms;
+
+  color-scheme: dark;
+}
+
+/* Хук data-day сохранён: дни отличаются только оттенком подписи дня, палитра iOS едина. */
+body[data-day="1"],
+body[data-day="2"],
+body[data-day="3"],
+body[data-day="4"] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-system);
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  line-height: 1.47;
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Корневой контейнер. */
+.app {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.screen {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--content-max) + 2 * var(--page-inline));
+  margin: 0 auto;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + var(--page-inline));
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tab-bar-height) + 32px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + var(--page-inline));
+}
+
+/* Содержимое дня — единый слой для transform-свайпа. */
+.day-view {
+  width: 100%;
+  touch-action: pan-y;
+  transition: transform var(--duration-swipe) var(--ease-out), opacity var(--duration-swipe) ease;
+  will-change: transform;
+}
+
+.day-view.is-dragging {
+  transition: none;
+}
+
+/* Шапка в стиле iOS Large Title. */
+.day-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 20px;
+  padding: 4px 4px 0;
+  text-align: left;
+}
+
+.day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  margin-left: -8px;
+}
+
+.day-nav__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tint);
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--duration-press) ease, background-color var(--duration-press) ease;
+}
+
+.day-nav__button > span,
+.day-nav__chevron {
+  display: block;
+}
+
+.day-nav__button > span {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.day-nav__button:not(:disabled):active {
+  background: var(--surface);
+  transform: scale(0.92);
+}
+
+.day-nav__button:disabled,
+.icon-button:disabled,
+.finish-button:disabled {
+  cursor: default;
+}
+
+.day-nav__button:disabled {
+  color: var(--muted);
+  opacity: 0.4;
+}
+
+.day-nav__label {
+  min-width: 5.5em;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.day-name {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.day-name:focus {
+  outline: none;
+}
+
+.day-name:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.week-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.week-line__label {
+  color: var(--muted);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.week-line__badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(164, 255, 0, 0.14);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* Сообщение об ошибке загрузки или записи состояния. */
+.app-message {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+}
+
+.app-message__title {
+  margin: 0;
+  color: var(--danger);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.app-message__text {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.cards,
+.accessory-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap);
+}
+
+/* Карточка первого уровня: #1C1C1E, без теней и рамок. */
+.card {
+  position: relative;
+  width: 100%;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: none;
+  animation: card-slide-up var(--duration-card) var(--ease-out) both;
+  animation-delay: calc(var(--card-index, 0) * var(--stagger-step));
+}
+
+.card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 4px;
+}
+
+.card__header > .card__title,
+.card__header > .accessory-card__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.card__title--accent {
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.card-slot {
+  width: 100%;
+}
+
+/* Карточка 5/3/1: Inset Grouped List — подходы разделены тонкими линиями. */
+.lift-list {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-group);
+  background: var(--surface-2);
+  list-style: none;
+}
+
+.lift-row {
+  position: relative;
+  display: block;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.lift-row + .lift-row::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 0.5px;
+  background: var(--separator);
+  content: "";
+}
+
+@supports not (height: 0.5px) {
+  .lift-row + .lift-row::before {
+    height: 1px;
+  }
+}
+
+.lift-row__weight {
+  color: var(--text);
+}
+
+.lift-row__reps {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.lift-row__amrap {
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--accent);
+  font-size: 1em;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Карточка BBB: название упражнения и схема «вес × 5 × 10». */
+.bbb-name {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bbb-scheme {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+/* Карточки добивки. */
+.accessory-card__name,
+.accessory-block__name {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.plan {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.plan--missing {
+  color: var(--tint);
+  font-weight: 600;
+}
+
+.tag--pause {
+  background: rgba(10, 132, 255, 0.16);
+  color: var(--tint);
+  white-space: normal;
+}
+
+/* Поля факта: подпись «Факт», номер подхода над полем, крупное числовое поле. */
+.facts {
+  margin-top: 14px;
+}
+
+.facts__title {
+  display: block;
+  margin: 0 0 8px 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fact {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.fact__number {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Шрифт ≥ 16 px: Safari на iPhone не масштабирует страницу при фокусе. */
+.fact__input {
+  width: 56px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  caret-color: var(--accent);
+  cursor: text;
+  -webkit-appearance: none;
+  appearance: none;
+  -moz-appearance: textfield;
+  transition: box-shadow var(--duration-press) ease, background-color var(--duration-press) ease;
+}
+
+.fact__input::-webkit-outer-spin-button,
+.fact__input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.fact__input:focus-visible,
+.fact__input:focus {
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--tint);
+  outline: none;
+}
+
+.fact__input[aria-invalid="true"] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.fact__input::placeholder {
+  color: var(--muted);
+  opacity: 0.6;
+}
+
+.facts__error {
+  margin: 8px 0 0 4px;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* Кнопка «Изменить» — текстовая кнопка iOS системного синего цвета. */
+.card__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.button.button--edit,
+.button--edit {
+  min-width: var(--tap-min);
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 132, 255, 0.16);
+  color: var(--tint);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Суперсет: два подблока на вложенной поверхности. */
+.superset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.accessory-block {
+  padding: 12px 14px 14px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface-2);
+}
+
+.accessory-block .fact__input {
+  background: var(--surface-raised);
+}
+
+.accessory-block .fact__input:focus,
+.accessory-block .fact__input:focus-visible {
+  background: #48484a;
+}
+
+.accessory-block .tag,
+.accessory-block .button.button--edit {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.accessory-block .button--edit {
+  color: var(--tint);
+}
+
+.accessory-block__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.accessory-block__header .accessory-block__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.accessory-block__header .tag {
+  flex: none;
+}
+
+/* Нижняя панель (Tab Bar) с эффектом матового стекла. */
+.tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  border-top: 0.5px solid var(--separator);
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.tab-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: calc(var(--content-max) + 2 * var(--page-inline));
+  min-height: var(--tab-bar-height);
+  margin: 0 auto;
+  padding: 7px var(--page-inline);
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform var(--duration-press) ease, opacity var(--duration-press) ease;
+}
+
+.icon-button:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+/* Шестерёнка — вкладка панели: иконка + подпись. */
+.settings-button {
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  width: auto;
+  height: 50px;
+  min-width: 64px;
+  padding: 0 6px;
+  border-radius: var(--radius-input);
+  color: var(--muted);
+}
+
+.settings-button:disabled {
+  opacity: 0.4;
+}
+
+.settings-button__glyph {
+  display: block;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.settings-button__label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+/* Завершение дня — главная салатовая кнопка Apple Fitness. */
+.finish-button {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--tap-min);
+  height: var(--button-height);
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--duration-press) ease, background-color var(--duration-press) ease,
+    opacity var(--duration-press) ease;
+}
+
+.finish-button__label {
+  white-space: nowrap;
+}
+
+.finish-button__icon {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  transform-origin: center;
+}
+
+.finish-button:not(:disabled) .finish-button__icon {
+  animation: finish-nudge var(--duration-pulse) ease-in-out infinite;
+}
+
+.finish-button:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+  opacity: 1;
+}
+
+.finish-button:not(:disabled):active {
+  background: var(--accent-strong);
+  transform: scale(0.98);
+}
+
+/* Кнопки. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: var(--tap-min);
+  min-height: var(--button-height);
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+  color: var(--tint);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--duration-press) ease, background-color var(--duration-press) ease,
+    opacity var(--duration-press) ease;
+}
+
+.button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.button--primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.button--primary:not(:disabled):active {
+  background: var(--accent-strong);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--tint);
+}
+
+.button--ghost:not(:disabled):active {
+  background: var(--surface-2);
+}
+
+.button--edit:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Поля ввода. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field + .field {
+  margin-top: 14px;
+}
+
+.field__label {
+  padding-left: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Размер шрифта не меньше 16 px, чтобы iOS Safari не масштабировал страницу при фокусе. */
+.field__input,
+.field__select,
+.field__textarea {
+  width: 100%;
+  min-height: var(--button-height);
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  caret-color: var(--tint);
+  -webkit-appearance: none;
+  appearance: none;
+  transition: box-shadow var(--duration-press) ease;
+}
+
+.field__select {
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 20px 20px;
+}
+
+.field__input:focus,
+.field__select:focus,
+.field__textarea:focus {
+  box-shadow: 0 0 0 2px var(--tint);
+  outline: none;
+}
+
+.field__textarea {
+  min-height: 160px;
+  font-size: 16px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.field__input::placeholder,
+.field__textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.field__input[aria-invalid="true"],
+.field__select[aria-invalid="true"],
+.field__textarea[aria-invalid="true"] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.field__error,
+.form-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.field__error {
+  padding-left: 4px;
+}
+
+.form-error {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: rgba(255, 69, 58, 0.14);
+  font-size: 15px;
+}
+
+/* Диалоги в стиле iOS Alert / Sheet. */
+.modal {
+  width: min(calc(100vw - 32px), 400px);
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text);
+  overflow: visible;
+}
+
+.modal::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: backdrop-in 200ms ease both;
+}
+
+.modal[open] .modal__panel {
+  animation: modal-in 240ms var(--ease-ios) both;
+}
+
+.modal__panel {
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.modal__title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.modal__text {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal__actions .button {
+  flex: 1 1 130px;
+}
+
+.noscript-message {
+  position: fixed;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  left: 16px;
+  z-index: 60;
+  margin: 0;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-system);
+  font-size: 17px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@keyframes card-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes finish-nudge {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+
+  30% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Лёгкий hover только для устройств с мышью. */
+@media (hover: hover) and (pointer: fine) {
+  .day-nav__button:not(:disabled):hover {
+    background: var(--surface);
+  }
+
+  .icon-button:not(:disabled):hover {
+    color: var(--text);
+  }
+
+  .button:not(:disabled):hover {
+    background: var(--surface-raised);
+  }
+
+  .button--ghost:not(:disabled):hover {
+    background: var(--surface-2);
+  }
+
+  .button--edit:not(:disabled):hover {
+    background: rgba(10, 132, 255, 0.24);
+  }
+
+  .button--primary:not(:disabled):hover,
+  .finish-button:not(:disabled):hover {
+    background: var(--accent-strong);
+  }
+}
+
+/* Экран настроек: лист iOS с Inset Grouped секциями. */
+.settings-modal {
+  --settings-bg: #000000;
+  --settings-bg-2: #000000;
+  --settings-text: var(--text);
+  --settings-muted: var(--muted);
+  --settings-accent: var(--accent);
+  --settings-accent-contrast: var(--accent-contrast);
+  --settings-control: var(--surface-2);
+  --settings-border: var(--separator);
+  --settings-danger: var(--danger);
+  --settings-success: var(--success);
+  width: min(calc(100vw - 16px), 480px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  color: var(--settings-text);
+}
+
+.settings-modal::backdrop {
+  background: var(--backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: backdrop-in 200ms ease both;
+}
+
+.settings-modal[open] .settings-panel {
+  animation: modal-in 260ms var(--ease-ios) both;
+}
+
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 12px 16px 24px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--settings-bg);
+  box-shadow: 0 0 0 0.5px var(--separator);
+  color: var(--settings-text);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-header {
+  position: sticky;
+  top: -12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -12px -16px 0;
+  padding: 12px 16px 10px;
+  background: rgba(0, 0, 0, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.settings-title {
+  flex: 1;
+  margin: 0;
+  color: var(--settings-text);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.settings-panel .button {
+  background: var(--settings-control);
+  color: var(--tint);
+}
+
+.settings-panel .button--ghost {
+  background: transparent;
+  color: var(--tint);
+}
+
+.settings-panel .button--primary {
+  background: var(--settings-accent);
+  color: var(--settings-accent-contrast);
+}
+
+.settings-panel .button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.settings-back {
+  flex: none;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 8px 10px;
+  background: transparent !important;
+  color: var(--tint) !important;
+  font-weight: 400;
+}
+
+.settings-panel .settings-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.settings-panel .settings-close::after {
+  position: absolute;
+  inset: -6px;
+  content: "";
+}
+
+.settings-panel .settings-close {
+  position: relative;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius-group);
+  background: var(--surface);
+}
+
+.settings-section__title {
+  margin: 0 0 2px;
+  color: var(--settings-text);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-form .field + .field {
+  margin-top: 0;
+}
+
+.settings-panel .field__label {
+  color: var(--settings-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-panel .field__input,
+.settings-panel .field__select {
+  background-color: var(--settings-control);
+  color: var(--settings-text);
+}
+
+.settings-panel .field__input::placeholder {
+  color: var(--settings-muted);
+  opacity: 0.8;
+}
+
+.settings-panel .field__input[aria-invalid="true"],
+.settings-panel .field__select[aria-invalid="true"] {
+  box-shadow: 0 0 0 2px var(--settings-danger);
+}
+
+.settings-panel .form-error {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: rgba(255, 69, 58, 0.14);
+  color: var(--settings-danger);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.settings-panel .form-status {
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: rgba(48, 209, 88, 0.14);
+  color: var(--settings-success);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.settings-panel .modal__actions {
+  margin-top: 4px;
+}
+
+.settings-note {
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--settings-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.backup-actions .button {
+  flex: 1 1 160px;
+}
+
+.settings-panel .field__textarea {
+  background: var(--settings-control);
+  color: var(--settings-text);
+}
+
+.settings-panel .field__textarea::placeholder {
+  color: var(--settings-muted);
+  opacity: 0.8;
+}
+
+.settings-panel .backup-textarea {
+  min-height: 180px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.backup-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-input);
+  background: rgba(255, 159, 10, 0.14);
+}
+
+.backup-confirm__text {
+  margin: 0;
+  color: var(--settings-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.backup-confirm .modal__actions {
+  margin-top: 0;
+}
+
+/* На телефоне диалоги выезжают снизу листом, как в iOS. */
+@media (max-width: 520px) {
+  .settings-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+    margin: auto 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .settings-panel {
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .settings-modal[open] .settings-panel {
+    animation: sheet-in 340ms var(--ease-ios) both;
+  }
+}
+
+@media (max-width: 359px) {
+  .settings-panel {
+    padding: 12px 12px 20px;
+  }
+
+  .settings-header {
+    margin: -12px -12px 0;
+    padding: 12px 12px 10px;
+  }
+
+  .settings-panel .modal__actions .button,
+  .backup-actions .button {
+    flex-basis: 100%;
+  }
+
+  .card {
+    padding: 14px 12px;
+  }
+
+  .accessory-block {
+    padding: 10px 10px 12px;
+  }
+
+  .lift-row {
+    padding: 10px 14px;
+    font-size: 26px;
+  }
+
+  .facts__row {
+    gap: 6px;
+  }
+
+  .fact__input {
+    width: 50px;
+    height: 48px;
+  }
+
+  .day-name {
+    font-size: 30px;
+  }
+
+  .finish-button__label {
+    font-size: 16px;
+  }
+}
+
+/* Уменьшение движения: карточки, диалоги и стрелка статичны. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .card,
+  .finish-button__icon,
+  .modal[open] .modal__panel,
+  .modal[open]::backdrop,
+  .settings-modal[open] .settings-panel,
+  .settings-modal::backdrop {
+    animation: none !important;
+  }
+
+  .day-view {
+    transition: none !important;
+  }
+}
